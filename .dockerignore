@@ -1,0 +1,23 @@
+# Secrets: pass these in at runtime, never bake them into the image
+secrets/
+.env
+.env.*
+*.key
+*.pem
+*.csr
+*.crt
+serviceAccountKey.json
+
+# Local tooling and junk
+.venv/
+__pycache__/
+.git/
+.github/
+.vscode/
+bruno/
+Dockerfile
+.dockerignore
+
+# Large API specs and collections the app doesn't need at runtime
+*.raml
+*.json
