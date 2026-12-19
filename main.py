@@ -1776,8 +1776,8 @@ ETIHAD_CLIENT_SECRET = os.getenv("ETIHAD_CLIENT_SECRET", "")
 ETIHAD_IDENTITY_BASE = os.getenv("ETIHAD_IDENTITY_BASE", "https://api.developer.bankaletihad.com/api/v1/tppa").rstrip("/")
 ETIHAD_ACCOUNTS_BASE = os.getenv("ETIHAD_ACCOUNTS_BASE", "https://api.developer.bankaletihad.com/api/v1/partner/accounts").rstrip("/")
 
-ETIHAD_CERT_FILE = os.getenv("ETIHAD_CERT_FILE", "signedCert__314.crt")
-ETIHAD_KEY_FILE = os.getenv("ETIHAD_KEY_FILE", "server.key")
+ETIHAD_CERT_FILE = os.getenv("ETIHAD_CERT_FILE", "signedCert__1274.crt")
+ETIHAD_KEY_FILE = os.getenv("ETIHAD_KEY_FILE", "etihad.key")
 ETIHAD_MTLS = (ETIHAD_CERT_FILE, ETIHAD_KEY_FILE)
 
 ETIHAD_PROVIDER_KEY = "etihad"
