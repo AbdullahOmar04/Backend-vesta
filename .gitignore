@@ -1,20 +1,24 @@
-serviceAccountKey.json
-.venv/
-__pycache__/
+# Keys, certificates and other credentials: keep them all in secrets/<provider>/
+secrets/
 .env
 .env.*
 !.env.example
 
-# Private keys and signing requests — never commit
+# Safety net in case one lands outside secrets/
 *.key
 *.csr
 *.pem
 *.crt
+serviceAccountKey.json
+
+# Bank API specs that can't be redistributed
 cboj-ob-ais-exp-api.yaml
 etihad-bank-accounts-api.yaml
 etihad-bank-doc.yaml
 
-# Bruno environment — holds a live Firebase ID token + uid
+# Bruno environment: holds a live Firebase ID token + uid
 bruno/environments/Local.bru
-# Local scratch request with a live auth header
-fresh_curl.txt
+
+# Local tooling
+.venv/
+__pycache__/

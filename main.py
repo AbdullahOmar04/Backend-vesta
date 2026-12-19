@@ -23,6 +23,19 @@ from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
+# Local keys and certificates live in secrets/<provider>/, which git ignores.
+# An env var always wins; without one, a file of that name in the app root is used,
+# which is where Render puts its Secret Files.
+SECRETS_DIR = os.getenv("SECRETS_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "secrets"))
+
+
+def _secret_file(env_var: str, provider: str, filename: str) -> str:
+    if os.getenv(env_var):
+        return os.environ[env_var]
+    local = os.path.join(SECRETS_DIR, provider, filename)
+    return local if os.path.exists(local) else filename
+
+
 # --- Firebase Setup ---
 if not firebase_admin._apps:
     # Try to load credentials from JSON string (for Render/production)
@@ -34,7 +47,7 @@ if not firebase_admin._apps:
         cred = credentials.Certificate(cred_dict)
     else:
         # Fallback to file path (for local development)
-        firebase_cred_path = os.getenv("FIREBASE_CRED_PATH", "serviceAccountKey.json")
+        firebase_cred_path = _secret_file("FIREBASE_CRED_PATH", "firebase", "serviceAccountKey.json")
         cred = credentials.Certificate(firebase_cred_path)
 
     firebase_admin.initialize_app(cred)
@@ -1776,8 +1789,8 @@ ETIHAD_CLIENT_SECRET = os.getenv("ETIHAD_CLIENT_SECRET", "")
 ETIHAD_IDENTITY_BASE = os.getenv("ETIHAD_IDENTITY_BASE", "https://api.developer.bankaletihad.com/api/v1/tppa").rstrip("/")
 ETIHAD_ACCOUNTS_BASE = os.getenv("ETIHAD_ACCOUNTS_BASE", "https://api.developer.bankaletihad.com/api/v1/partner/accounts").rstrip("/")
 
-ETIHAD_CERT_FILE = os.getenv("ETIHAD_CERT_FILE", "signedCert__1274.crt")
-ETIHAD_KEY_FILE = os.getenv("ETIHAD_KEY_FILE", "etihad.key")
+ETIHAD_CERT_FILE = _secret_file("ETIHAD_CERT_FILE", "etihad", "signedCert__1274.crt")
+ETIHAD_KEY_FILE = _secret_file("ETIHAD_KEY_FILE", "etihad", "etihad.key")
 ETIHAD_MTLS = (ETIHAD_CERT_FILE, ETIHAD_KEY_FILE)
 
 ETIHAD_PROVIDER_KEY = "etihad"
@@ -2475,9 +2488,9 @@ HBTF_OAUTH_BASE = os.getenv("HBTF_OAUTH_BASE", "https://oauth.openbanking.hbtf.c
 HBTF_SCOPE = os.getenv("HBTF_SCOPE", "openid")
 
 # JAdES signing material — the key you generated locally plus the cert the portal signed
-HBTF_JADES_KEY_FILE = os.getenv("HBTF_JADES_KEY_FILE", "hbtf_jades_private.key")
+HBTF_JADES_KEY_FILE = _secret_file("HBTF_JADES_KEY_FILE", "hbtf", "hbtf_jades_private.key")
 HBTF_JADES_KEY_PEM = os.getenv("HBTF_JADES_KEY_PEM", "")        # inline PEM alternative (Render)
-HBTF_JADES_CERT_FILE = os.getenv("HBTF_JADES_CERT_FILE", "hbtf-jades-cert.pem")
+HBTF_JADES_CERT_FILE = _secret_file("HBTF_JADES_CERT_FILE", "hbtf", "hbtf-jades-cert.pem")
 HBTF_CERT_THUMBPRINT = os.getenv("HBTF_CERT_THUMBPRINT", "")    # skips reading the cert file if set
 # HBTF's docs contradict themselves: the prose example sets b64=true, their reference
 # Java client sets false. False matches the working reference; flip via env if the bank rejects.
@@ -2488,7 +2501,7 @@ HBTF_JADES_B64 = os.getenv("HBTF_JADES_B64", "false").strip().lower() == "true"
 # that authenticates the TLS connection itself. They are not interchangeable.
 # One CSR can be submitted twice to get both certificate types, so the key file
 # defaults to the same pair unless a separate mTLS key was generated.
-HBTF_MTLS_CERT_FILE = os.getenv("HBTF_MTLS_CERT_FILE", "hbtf-mtls-cert.pem")
+HBTF_MTLS_CERT_FILE = _secret_file("HBTF_MTLS_CERT_FILE", "hbtf", "hbtf-mtls-cert.pem")
 HBTF_MTLS_KEY_FILE = os.getenv("HBTF_MTLS_KEY_FILE", HBTF_JADES_KEY_FILE)
 HBTF_MTLS = (HBTF_MTLS_CERT_FILE, HBTF_MTLS_KEY_FILE)
 # Seconds to wait for an HBTF API response; certification can take over a minute
