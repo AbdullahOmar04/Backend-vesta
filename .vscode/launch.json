@@ -14,6 +14,15 @@
       "console": "integratedTerminal"
     },
     {
+      "name": "FastAPI: HBTF certification",
+      "type": "debugpy",
+      "request": "launch",
+      "program": "${workspaceFolder}/run_cert.py",
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal"
+    },
+    {
       "name": "Python: main.py (direct)",
       "type": "debugpy",
       "request": "launch",
