@@ -9,6 +9,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi.responses import HTMLResponse
 from fastapi.middleware.cors import CORSMiddleware  
 from pydantic import BaseModel
+from statement_parser import UnsupportedStatement, parse_statement_pdf
 import jwt
 import requests
 import firebase_admin
@@ -92,6 +93,42 @@ def get_authorized_uid(uid: str, caller_uid: str = Depends(get_authenticated_uid
 def root(_uid: str = Depends(get_authenticated_uid)):
     return {"message": "✅ Vesta backend is live and running 🚀"}
 
+
+
+MAX_STATEMENT_PDF_BYTES = 10 * 1024 * 1024
+
+
+class StatementPdf(BaseModel):
+    file_name: str
+    file_base64: str
+
+
+@app.post("/parseestatement")
+def parse_estatement(body: StatementPdf, uid: str = Depends(get_authenticated_uid)):
+    """Reads a bank statement PDF from the app's Add transaction > PDF tab,
+    sent as JSON {"file_name": ..., "file_base64": ...}, and returns its
+    transactions for the app to review and add (statement_parser.py; Arab
+    Bank e-statements only for now). Writes nothing to Firestore."""
+    try:
+        pdf = base64.b64decode(body.file_base64, validate=True)
+    except Exception:
+        raise HTTPException(status_code=400, detail="file_base64 is not valid base64")
+    if len(pdf) > MAX_STATEMENT_PDF_BYTES:
+        raise HTTPException(status_code=413, detail="PDF is over 10 MB")
+    if not pdf.startswith(b"%PDF"):
+        raise HTTPException(status_code=400, detail="Not a PDF file")
+
+    try:
+        parsed = parse_statement_pdf(pdf)
+    except UnsupportedStatement as e:
+        print(f"parseestatement: unsupported statement from {uid}: {e}")
+        raise HTTPException(status_code=422, detail="Unsupported statement format")
+
+    # summary: statement_date, opening/closing balance, totals and counts;
+    # transactions: amount, direction, value_date, txn_type, merchant or
+    # counterparty, reference, timestamp, balance_after, description;
+    # errors: where the rows don't add up to the statement's own totals
+    return {"status": "parsed", "bank": "arab_bank", "file_name": body.file_name, **parsed}
 
 #################### JOPACC INTEGRATION ENDPOINTS ####################
 ACC_BASE_URL = "http://jpcjofsdev.apigw-az-eu.webmethods.io/gateway/Accounts/v0.4.3"
