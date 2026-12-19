@@ -1,6 +1,7 @@
 import base64
 from datetime import datetime, timedelta, timezone
 import hashlib
+import re
 import threading
 import time
 import uuid
@@ -2490,6 +2491,8 @@ HBTF_JADES_B64 = os.getenv("HBTF_JADES_B64", "false").strip().lower() == "true"
 HBTF_MTLS_CERT_FILE = os.getenv("HBTF_MTLS_CERT_FILE", "hbtf-mtls-cert.pem")
 HBTF_MTLS_KEY_FILE = os.getenv("HBTF_MTLS_KEY_FILE", HBTF_JADES_KEY_FILE)
 HBTF_MTLS = (HBTF_MTLS_CERT_FILE, HBTF_MTLS_KEY_FILE)
+# Seconds to wait for an HBTF API response; certification can take over a minute
+HBTF_TIMEOUT = float(os.getenv("HBTF_TIMEOUT", "25"))
 
 HBTF_PROVIDER_KEY = "hbtf"
 HBTF_PROVIDER_LABEL = "Housing Bank"
@@ -2664,10 +2667,24 @@ def _hbtf_signed_request(method: str, path: str, *, token: str, params: dict | N
     prepped.headers["X-Jws-Signature"] = _hbtf_jades_signature(method, prepped.url, body_str)
 
     try:
-        return session.send(prepped, timeout=25, cert=HBTF_MTLS)
+        r = session.send(prepped, timeout=HBTF_TIMEOUT, cert=HBTF_MTLS)
     except requests.RequestException as e:
         # Unreachable or too slow: a clean 502 the app can classify, not an unhandled 500
         raise HTTPException(status_code=502, detail=f"HBTF unreachable: {type(e).__name__}")
+
+    # HBTF's web firewall answers a blocked request with an HTML "Access Denied" page and
+    # status 200, which would otherwise crash the JSON parsing further down
+    if "text/html" in r.headers.get("content-type", "") and "Access Denied" in r.text:
+        # Strip the tags first: the span around the ID has a colour like #005A9C
+        page_text = re.sub(r"<[^>]+>", " ", r.text)
+        support_id = re.search(r"Support ID[^0-9]*([0-9]{6,})", page_text)
+        raise HTTPException(
+            status_code=502,
+            detail=f"HBTF unreachable: firewall blocked the request"
+                   f" (Support ID {support_id.group(1) if support_id else 'unknown'},"
+                   f" X-Interactions-Id {prepped.headers['X-Interactions-Id']})",
+        )
+    return r
 
 
 _hbtf_token_cache: dict = {}
