@@ -3,11 +3,13 @@ serviceAccountKey.json
 __pycache__/
 .env
 .env.*
+!.env.example
 
 # Private keys and signing requests — never commit
 *.key
 *.csr
 *.pem
+*.crt
 cboj-ob-ais-exp-api.yaml
 etihad-bank-accounts-api.yaml
 etihad-bank-doc.yaml
